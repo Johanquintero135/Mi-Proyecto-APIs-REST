@@ -1,0 +1,13 @@
+mysql:
+  image: mysql:8.0
+  container_name: mysql_container
+  restart: always
+  environment:
+    MYSQL_ROOT_PASSWORD: root123
+    MYSQL_DATABASE: nestjs
+    MYSQL_USER: Alejandero
+    MYSQL_PASSWORD: JohanAle_20060630
+  ports:
+    - "3306:3306"
+  volumes:
+    - mysql_data:/var/lib/mysql

@@ -1,0 +1,258 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+
+// Enums
+
+enum Roles {
+  ADMIN
+  USER
+}
+
+enum Estado {
+  ACTIVO
+  INACTIVO
+}
+
+
+
+
+model Usuario {
+  id              Int              @id @default(autoincrement())
+  nombre          String
+  apellidos       String
+  email           String   @unique
+  contraseña      String
+  tipoUsuario     String
+  fechaNacimiento DateTime
+  fechaRegistro   DateTime @default(now())
+  actualizadoEm   DateTime @updatedAt
+  role            Roles    @default(USER)
+  estado          Estado   @default(ACTIVO)
+
+  // Relaciones
+  notificaciones  Notificacion[]
+  recomendaciones Recomendacion[]
+  sesiones        SesionEstudio[]
+  recordatorios   Recordatorio[]
+  reportes        ReporteSistema[]
+  perfil          PerfilEstudiante?
+  evaluaciones    EvaluacionInicial[]   
+}
+
+
+/// PERFIL Y EVALUACIÓN
+
+model PerfilEstudiante {
+  id            Int      @id @default(autoincrement())
+  idUsuario     Int      @unique
+  objetivos     String
+  intereses     String
+  preferencias  Json
+  actualizadoEm DateTime @updatedAt
+
+  usuario Usuario @relation(fields: [idUsuario], references: [id])
+}
+
+model EvaluacionInicial {
+  id            Int      @id @default(autoincrement())
+  idUsuario     Int
+  tipo          String
+  descripcion   String
+  fecha         DateTime @default(now())
+  resultado     String
+  actualizadoEm DateTime @updatedAt
+
+  usuario   Usuario        @relation(fields: [idUsuario], references: [id])
+  sesiones  SesionEstudio[]
+}
+
+
+/// SESIONES
+
+model SesionEstudio {
+  id            Int      @id @default(autoincrement())
+  idUsuario     Int
+  idEvaluacion  Int?
+  idMeditacion  Int?
+  fechaInicio   DateTime @default(now())
+  fechaFin      DateTime?
+  duracion      Int?
+  nivelAtencion Float?
+  nivelDisfrute Float?
+  actualizadoEm DateTime @updatedAt
+
+  usuario    Usuario           @relation(fields: [idUsuario], references: [id])
+  evaluacion EvaluacionInicial? @relation(fields: [idEvaluacion], references: [id])
+  meditacion Meditacion?       @relation(fields: [idMeditacion], references: [id])
+}
+
+
+/// NOTIFICACIONES Y RECORDATORIOS
+
+model Notificacion {
+  id            Int      @id @default(autoincrement())
+  idUsuario     Int
+  mensaje       String
+  titulo        String
+  tipo          String
+  prioridad     Int
+  leida         Boolean  @default(false)
+  actualizadoEm DateTime @updatedAt
+
+  usuario Usuario @relation(fields: [idUsuario], references: [id])
+}
+
+model Recordatorio {
+  id            Int      @id @default(autoincrement())
+  idUsuario     Int
+  titulo        String
+  descripcion   String
+  fechaHora     DateTime
+  activo        Boolean  @default(true)
+  actualizadoEm DateTime @updatedAt
+
+  usuario Usuario @relation(fields: [idUsuario], references: [id])
+}
+
+
+/// CONTENIDO, MEDITACIÓN Y RECOMENDACIONES
+
+model ContenidoEducativo {
+  id              Int      @id @default(autoincrement())
+  titulo          String
+  tipoContenido   String
+  url             String
+  nivelDificultad String
+  tema            String
+  tags            String
+  descripcion     String
+  creadoEm        DateTime @default(now())
+  actualizadoEm   DateTime @updatedAt
+
+  recomendaciones Recomendacion[]
+}
+
+model Meditacion {
+  id              Int      @id @default(autoincrement())
+  configuracion   Json
+  nombre          String
+  descripcion     String
+  nivelDificultad String
+  tipo            String
+  duracion        Int
+  creadoEm        DateTime @default(now())
+  actualizadoEm   DateTime @updatedAt
+
+  sesiones SesionEstudio[]
+}
+
+model Recomendacion {
+  id                   Int      @id @default(autoincrement())
+  idUsuario            Int
+  idContenido          Int
+  fechaRecomendacion   DateTime @default(now())
+  motivo               String
+  puntuacionRelevancia Int
+  descripcion          String
+  estado               Estado   @default(ACTIVO)
+  actualizadoEm        DateTime @updatedAt
+
+  usuario   Usuario            @relation(fields: [idUsuario], references: [id])
+  contenido ContenidoEducativo @relation(fields: [idContenido], references: [id])
+}
+
+
+/// ALGORITMOS Y TÉCNICAS
+
+model AlgoritmoIA {
+  id            Int      @id @default(autoincrement())
+  tipo          String
+  parametros    Json
+  precision     Float
+  version       String
+  creadoEm      DateTime @default(now())
+  actualizadoEm DateTime @updatedAt
+}
+
+model TecnicaComputativa {
+  id            Int      @id @default(autoincrement())
+  tipo          String
+  parametros    Json
+  precision     Float
+  version       String
+  creadoEm      DateTime @default(now())
+  actualizadoEm DateTime @updatedAt
+}
+
+
+/// COMUNIDAD, GAMIFICACIÓN Y PROCESO
+
+model ComunidadVirtual {
+  id            Int      @id @default(autoincrement())
+  nombre        String
+  descripcion   String
+  tipo          String
+  miembros      Int
+  creadoEm      DateTime @default(now())
+  actualizadoEm DateTime @updatedAt
+}
+
+model SeguimientoProceso {
+  id            Int      @id @default(autoincrement())
+  fecha         DateTime @default(now())
+  metas         String
+  puntajes      Float
+  logros        String
+  tendencias    String
+  actualizadoEm DateTime @updatedAt
+
+  gamificacion Gamificacion?
+}
+
+model Gamificacion {
+  id            Int      @id @default(autoincrement())
+  puntos        Int
+  nivel         Int
+  insignias     String
+  actualizadoEm DateTime @updatedAt
+
+  proceso SeguimientoProceso @relation(fields: [id], references: [id])
+}
+
+
+/// CALENDARIO Y REPORTES
+
+model CalendarioAcademico {
+  id            Int      @id @default(autoincrement())
+  nombre        String
+  descripcion   String
+  fechaInicio   DateTime
+  fechaFin      DateTime
+  activo        Boolean  @default(true)
+  actualizadoEm DateTime @updatedAt
+}
+
+model ReporteSistema {
+  id                        Int      @id @default(autoincrement())
+  idUsuario                 Int
+  titulo                    String
+  descripcion               String
+  fechaReporte              DateTime @default(now())
+  severidad                 Int
+  reporteEvaluacion         String
+  metricasDetalladas        Json
+  recomendacionPersonalizada String
+  estado                    Estado   @default(ACTIVO)
+  creadoEm                  DateTime @default(now())
+  actualizadoEm             DateTime @updatedAt
+
+  usuario Usuario @relation(fields: [idUsuario], references: [id])
+}
